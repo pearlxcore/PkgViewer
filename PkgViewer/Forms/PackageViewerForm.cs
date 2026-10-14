@@ -642,8 +642,9 @@ internal sealed partial class PackageViewerForm : DarkForm
             // The directory model is built eagerly (cheap), but only the root's children are turned
             // into tree nodes here; deeper levels are materialized lazily as the user expands them.
             _fileModelRoots = PackageFileTree.Build(_allFiles);
-            // A synthetic root presents top-level files and folders together.
-            var root = new TreeNode("Package root") { Tag = null, ImageIndex = FileIcons.Folder, SelectedImageIndex = FileIcons.FolderOpen };
+            // A synthetic root presents top-level files and folders together, named after the
+            // package (Title ID) so the flattened view reads like a game dump folder.
+            var root = new TreeNode(FileRootLabel()) { Tag = null, ImageIndex = FileIcons.Folder, SelectedImageIndex = FileIcons.FolderOpen };
             if (_fileModelRoots.Count > 0)
                 root.Nodes.Add(new TreeNode(string.Empty) { Tag = LazyPlaceholder });
             _fileRootNode = root;
@@ -877,12 +878,22 @@ internal sealed partial class PackageViewerForm : DarkForm
         parent.EnsureVisible();
     }
 
+    /// <summary>The synthetic root's label: the package Title ID, then title, then a fallback.</summary>
+    private string FileRootLabel()
+    {
+        string titleId = _session?.Info.TitleId ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(titleId)) return titleId;
+        string title = _session?.Info.Title ?? string.Empty;
+        return string.IsNullOrWhiteSpace(title) ? "Package root" : title;
+    }
+
     private void UpdateBreadcrumb()
     {
+        string rootLabel = FileRootLabel();
         TreeNode? folder = CurrentFolderNode();
         if (folder is null || folder == _fileRootNode)
         {
-            _fileBreadcrumb.Text = "Package root";
+            _fileBreadcrumb.Text = rootLabel;
             return;
         }
         var parts = new List<string>();
@@ -892,7 +903,7 @@ internal sealed partial class PackageViewerForm : DarkForm
             if (current.Tag is PackageFileNode model) parts.Insert(0, model.Name);
             current = current.Parent;
         }
-        _fileBreadcrumb.Text = parts.Count == 0 ? "Package root" : "Package root / " + string.Join(" / ", parts);
+        _fileBreadcrumb.Text = parts.Count == 0 ? rootLabel : rootLabel + " / " + string.Join(" / ", parts);
     }
 
     private void UpdateFileActionState()
@@ -1294,14 +1305,22 @@ internal sealed partial class PackageViewerForm : DarkForm
         if (!_filesLoaded) await EnsureFilesAsync();
         if (_session is null || _busy) return;
 
-        string title = string.IsNullOrWhiteSpace(_session.Info.Title)
+        // Match PS4PKGTool's full extract: a PS4 package is named after the .pkg file
+        // (e.g. "[CUSA00900] [Game] [1.00] Bloodborne"). PS5 keeps the game title.
+        string folderName = _session.Info.Platform == PkgPlatform.Ps4
             ? Path.GetFileNameWithoutExtension(_currentPackagePath)
-            : _session.Info.Title;
+            : (string.IsNullOrWhiteSpace(_session.Info.Title)
+                ? Path.GetFileNameWithoutExtension(_currentPackagePath)
+                : _session.Info.Title);
         if (!PromptExtractionFolder(out string root)) return;
-        string target = Path.Combine(root, PackageFileName.Sanitize(title));
+        string target = Path.Combine(root, PackageFileName.Sanitize(folderName));
 
-        using (var conflictForm = new ExtractionConflictForm(target, allowApplyToAll: false))
+        // Only ask about conflicts when the destination actually exists; a fresh folder
+        // extracts straight away.
+        _fullExtractPolicy = PackageConflictPolicy.Replace;
+        if (Directory.Exists(target) || File.Exists(target))
         {
+            using var conflictForm = new ExtractionConflictForm(target, allowApplyToAll: false);
             conflictForm.ShowDialog(this);
             if (conflictForm.Choice == ExtractionConflictChoice.Cancel) return;
             _fullExtractPolicy = conflictForm.Choice switch
@@ -1319,9 +1338,15 @@ internal sealed partial class PackageViewerForm : DarkForm
             _extractCancellation = new CancellationTokenSource();
             var progress = new Progress<PackageExtractProgress>(report =>
             {
-                _progressBar.Maximum = Math.Max(1, report.FileCount);
-                _progressBar.Value = Math.Min(report.FilesDone, _progressBar.Maximum);
-                _statusState.Text = $"Extracting {report.FilesDone}/{report.FileCount}: {report.CurrentFile}";
+                // Only touch the bar when the value actually changes so it repaints smoothly
+                // instead of flickering on every queued update.
+                int maximum = Math.Max(1, report.FileCount);
+                if (_progressBar.Maximum != maximum) _progressBar.Maximum = maximum;
+                int value = Math.Min(report.FilesDone, maximum);
+                if (_progressBar.Value != value) _progressBar.Value = value;
+                _statusState.Text = report.FileCount > 0
+                    ? $"Extracting {report.FilesDone}/{report.FileCount}: {report.CurrentFile}"
+                    : "Extracting...";
             });
             PackageExtractSummary summary = await _session.ExtractAllAsync(
                 target, _fullExtractPolicy, progress, _extractCancellation.Token);

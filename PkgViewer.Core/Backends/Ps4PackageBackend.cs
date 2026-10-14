@@ -3,6 +3,7 @@ using OrbisPkgTool.Pkg;
 using OrbisPkgTool.Sfo;
 using PkgViewer.Core.Models;
 using PkgViewer.Core.Trophies;
+using PS4PKGTool.Utilities.PkgInspection;
 using PS4PKGTool.Utilities.PkgMeta;
 
 namespace PkgViewer.Core.Backends;
@@ -24,6 +25,8 @@ internal sealed class Ps4PackageSession : IPackageSession
     private readonly PkgMetadata _metadata;
     private readonly PkgReader _reader;
     private readonly List<string> _warnings = [];
+    // Flattened (logical) path -> real PKG entry path (Image0/Sc0). Image0 wins collisions.
+    private readonly Dictionary<string, string> _logicalToReal = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
     private Task<IReadOnlyList<PackageFileRecord>>? _filesTask;
     private Task<IReadOnlyList<PackageTrophy>>? _trophiesTask;
@@ -94,9 +97,15 @@ internal sealed class Ps4PackageSession : IPackageSession
         try
         {
             List<PkgFileEntry> entries = _reader.ListFiles();
-            var files = new List<PackageFileRecord>(entries.Count);
+            // Present the flattened dump layout (Image0 -> root, Sc0 -> sce_sys) and remember
+            // each logical path's real entry so preview/extraction still read the right layer.
+            var raw = new List<PackageFileRecord>(entries.Count);
             foreach (PkgFileEntry entry in entries)
-                files.Add(new PackageFileRecord(Normalize(entry.Path), entry.IsDirectory, entry.Size));
+                raw.Add(new PackageFileRecord(Normalize(entry.Path), entry.IsDirectory, entry.Size));
+
+            (List<PackageFileRecord> files, Dictionary<string, string> logicalToReal) = Ps4Flatten.Build(raw);
+            foreach (KeyValuePair<string, string> pair in logicalToReal)
+                _logicalToReal[pair.Key] = pair.Value;
             return files;
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or NotSupportedException)
@@ -104,6 +113,13 @@ internal sealed class Ps4PackageSession : IPackageSession
             _warnings.Add($"File listing failed: {ex.Message}");
             return [];
         }
+    }
+
+    /// <summary>Maps a flattened (logical) browser path back to its real PKG entry path.</summary>
+    private string ResolveReal(string logicalPath)
+    {
+        string normalized = Normalize(logicalPath);
+        return _logicalToReal.TryGetValue(normalized, out string? real) ? real : normalized;
     }
 
     private IReadOnlyList<PackageTrophy> LoadTrophies()
@@ -119,7 +135,7 @@ internal sealed class Ps4PackageSession : IPackageSession
         ObjectDisposedException.ThrowIf(_disposed, this);
         string normalized = Normalize(relativePath);
         string destination = GetTempFilePath(normalized);
-        _reader.ExtractFileTo(normalized, destination);
+        _reader.ExtractFileTo(ResolveReal(normalized), destination);
         return new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.Read,
             1024 * 1024, FileOptions.SequentialScan);
     }
@@ -130,7 +146,7 @@ internal sealed class Ps4PackageSession : IPackageSession
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             cancellationToken.ThrowIfCancellationRequested();
-            PackageExtractionResult result = ExtractEntry(relativePath, destinationPath,
+            PackageExtractionResult result = ExtractEntry(ResolveReal(relativePath), destinationPath,
                 PackageConflictPolicy.Replace, cancellationToken);
             if (result.Outcome == PackageExtractionOutcome.Failed)
                 throw new IOException(result.Error ?? "Extraction failed.");
@@ -143,8 +159,9 @@ internal sealed class Ps4PackageSession : IPackageSession
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             cancellationToken.ThrowIfCancellationRequested();
+            // Destination uses the flattened (logical) path; reading uses the real entry.
             string destination = PackagePath.ResolveInside(request.DestinationRoot, request.PackageRelativePath);
-            PackageExtractionResult result = ExtractEntry(request.PackageRelativePath, destination,
+            PackageExtractionResult result = ExtractEntry(ResolveReal(request.PackageRelativePath), destination,
                 request.ConflictPolicy, cancellationToken);
             if (result.Outcome is PackageExtractionOutcome.Extracted
                 or PackageExtractionOutcome.Replaced or PackageExtractionOutcome.KeptBoth)
@@ -160,6 +177,17 @@ internal sealed class Ps4PackageSession : IPackageSession
         Directory.CreateDirectory(destinationDirectory);
         IReadOnlyList<PackageFileRecord> all = await GetFilesAsync(cancellationToken).ConfigureAwait(false);
         PackageFileRecord[] files = all.Where(file => !file.IsDirectory).ToArray();
+        // The loop is synchronous (PkgReader.ExtractFileTo). Run it on the thread pool so the
+        // UI thread stays free to repaint the progress bar and process Stop.
+        return await Task.Run(
+            () => ExtractAllFiles(destinationDirectory, files, conflictPolicy, progress, cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private PackageExtractSummary ExtractAllFiles(string destinationDirectory, PackageFileRecord[] files,
+        PackageConflictPolicy conflictPolicy, IProgress<PackageExtractProgress>? progress,
+        CancellationToken cancellationToken)
+    {
         int done = 0, extracted = 0, skipped = 0, failed = 0;
         var errors = new List<string>();
         foreach (PackageFileRecord file in files)
@@ -169,8 +197,9 @@ internal sealed class Ps4PackageSession : IPackageSession
             PackageExtractionResult result;
             try
             {
+                // file.Path is the flattened (logical) path; the real entry is resolved for reading.
                 string destination = PackagePath.ResolveInside(destinationDirectory, file.Path);
-                result = ExtractEntry(file.Path, destination, conflictPolicy, cancellationToken);
+                result = ExtractEntry(ResolveReal(file.Path), destination, conflictPolicy, cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -202,11 +231,15 @@ internal sealed class Ps4PackageSession : IPackageSession
         return new PackageExtractSummary(extracted, skipped, failed, errors);
     }
 
-    /// <summary>Writes one entry to a temp file and moves it into place, honoring the conflict policy.</summary>
-    private PackageExtractionResult ExtractEntry(string relativePath, string destinationPath,
+    /// <summary>
+    /// Writes one real PKG entry (<paramref name="realPath"/>, e.g. Image0/... or Sc0/...) to a
+    /// temp file and moves it into place, honoring the conflict policy. The destination is the
+    /// already-resolved flattened path.
+    /// </summary>
+    private PackageExtractionResult ExtractEntry(string realPath, string destinationPath,
         PackageConflictPolicy policy, CancellationToken cancellationToken)
     {
-        if (!PackagePath.TryNormalize(relativePath, out string normalized, out string? reason))
+        if (!PackagePath.TryNormalize(realPath, out string normalized, out string? reason))
             return new PackageExtractionResult(PackageExtractionOutcome.Failed, destinationPath, $"unsafe path ({reason})");
 
         bool existed = File.Exists(destinationPath) || Directory.Exists(destinationPath);

@@ -1,4 +1,5 @@
 using DarkUI.Forms;
+using PkgViewer.Core.Models;
 using PkgViewer.Forms;
 using PkgViewer.Infrastructure;
 using PkgViewer.Shell;
@@ -80,6 +81,9 @@ internal static class Program
                 using var update = new UpdateAvailableForm(
                     new UpdateCheck("9.9.9", "https://example.com", "### Fixes\n\n- Smoke test note."), "1.2.0");
                 update.CreateControl();
+                using var hashDialog = new FileHashForm("smoke.txt", 3, () => new MemoryStream("abc"u8.ToArray()));
+                hashDialog.CreateControl();
+                SmokeFileHash();
                 Logger.Info("Smoke: OK");
                 Environment.ExitCode = 0;
             }
@@ -129,6 +133,41 @@ internal static class Program
         if (args.Length >= 2 && args[0] is "--open" or "-o") return args[1];
         if (args.Length >= 1 && !args[0].StartsWith('-')) return args[0];
         return null;
+    }
+
+    private static void SmokeFileHash()
+    {
+        static void Check(byte[] data, string expected)
+        {
+            using var input = new MemoryStream(data);
+            string result = FileContentHash.ComputeSha256(input, data.LongLength, CancellationToken.None);
+            if (!string.Equals(result, expected, StringComparison.Ordinal))
+                throw new InvalidOperationException("File hash smoke test did not match the expected SHA-256.");
+        }
+
+        Check([], "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+        Check("abc"u8.ToArray(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        byte[] multiChunk = new byte[3 * 1024 * 1024 + 17];
+        new Random(42).NextBytes(multiChunk);
+        Check(multiChunk, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(multiChunk)).ToLowerInvariant());
+
+        using var truncated = new MemoryStream("abc"u8.ToArray());
+        try
+        {
+            FileContentHash.ComputeSha256(truncated, 4, CancellationToken.None);
+            throw new InvalidOperationException("A truncated stream was incorrectly accepted.");
+        }
+        catch (IOException) { }
+
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+        using var inputCancelled = new MemoryStream();
+        try
+        {
+            FileContentHash.ComputeSha256(inputCancelled, 0, cancelled.Token);
+            throw new InvalidOperationException("A cancelled hash operation was incorrectly accepted.");
+        }
+        catch (OperationCanceledException) { }
     }
 
     private static void HandleFatal(string context, Exception? exception)

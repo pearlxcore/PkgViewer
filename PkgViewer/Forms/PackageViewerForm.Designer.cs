@@ -140,12 +140,14 @@ partial class PackageViewerForm
     private ImageList _fileIcons = null!;
     private DarkContextMenu _fileContextMenu = null!;
     private ToolStripMenuItem _filePreviewMenuItem = null!;
+    private ToolStripMenuItem _fileHashMenuItem = null!;
     private ToolStripMenuItem _fileExtractMenuItem = null!;
     private ToolStripMenuItem _fileOpenContainingMenuItem = null!;
     private ToolStripMenuItem _fileCopyPathMenuItem = null!;
     private ToolStripMenuItem _fileCopyNameMenuItem = null!;
     private DarkContextMenu _fileTreeContextMenu = null!;
     private ToolStripMenuItem _treePreviewMenuItem = null!;
+    private ToolStripMenuItem _treeHashMenuItem = null!;
     private ToolStripMenuItem _treeExtractMenuItem = null!;
     private ToolStripMenuItem _treeExpandMenuItem = null!;
     private ToolStripMenuItem _treeCollapseMenuItem = null!;
@@ -770,12 +772,14 @@ partial class PackageViewerForm
         _fileList = new DarkListView();
         _fileContextMenu = new DarkContextMenu();
         _filePreviewMenuItem = new ToolStripMenuItem();
+        _fileHashMenuItem = new ToolStripMenuItem();
         _fileExtractMenuItem = new ToolStripMenuItem();
         _fileOpenContainingMenuItem = new ToolStripMenuItem();
         _fileCopyPathMenuItem = new ToolStripMenuItem();
         _fileCopyNameMenuItem = new ToolStripMenuItem();
         _fileTreeContextMenu = new DarkContextMenu();
         _treePreviewMenuItem = new ToolStripMenuItem();
+        _treeHashMenuItem = new ToolStripMenuItem();
         _treeExtractMenuItem = new ToolStripMenuItem();
         _treeExpandMenuItem = new ToolStripMenuItem();
         _treeCollapseMenuItem = new ToolStripMenuItem();
@@ -846,19 +850,22 @@ partial class PackageViewerForm
 
         // File context menu
         ConfigureMenuItem(_filePreviewMenuItem, "Preview", Keys.None, OnFileContextPreview);
+        ConfigureMenuItem(_fileHashMenuItem, "Calculate SHA-256...", Keys.None, OnFileContextHash);
         ConfigureMenuItem(_fileExtractMenuItem, "Extract...", Keys.None, OnFileContextExtract);
         ConfigureMenuItem(_fileOpenContainingMenuItem, "Open containing folder", Keys.None, OnFileContextOpenContaining);
         ConfigureMenuItem(_fileCopyPathMenuItem, "Copy path", Keys.None, OnFileContextCopyPath);
         ConfigureMenuItem(_fileCopyNameMenuItem, "Copy filename", Keys.None, OnFileContextCopyName);
         _fileContextMenu.Items.AddRange(new ToolStripItem[]
         {
-            _filePreviewMenuItem, new DarkToolStripSeparator(), _fileExtractMenuItem,
+            _filePreviewMenuItem, _fileHashMenuItem, new DarkToolStripSeparator(), _fileExtractMenuItem,
             new DarkToolStripSeparator(), _fileOpenContainingMenuItem, _fileCopyPathMenuItem, _fileCopyNameMenuItem
         });
+        _fileContextMenu.Opening += OnFileListContextOpening;
         _fileList.ContextMenuStrip = _fileContextMenu;
 
         // Folder-tree context menu
         ConfigureMenuItem(_treePreviewMenuItem, "Preview", Keys.None, OnTreeContextPreview);
+        ConfigureMenuItem(_treeHashMenuItem, "Calculate SHA-256...", Keys.None, OnTreeContextHash);
         ConfigureMenuItem(_treeExtractMenuItem, "Extract...", Keys.None, OnTreeContextExtract);
         ConfigureMenuItem(_treeExpandMenuItem, "Expand", Keys.None, OnTreeContextExpand);
         ConfigureMenuItem(_treeCollapseMenuItem, "Collapse", Keys.None, OnTreeContextCollapse);
@@ -868,7 +875,7 @@ partial class PackageViewerForm
         ConfigureMenuItem(_treeCopyNameMenuItem, "Copy name", Keys.None, OnTreeContextCopyName);
         _fileTreeContextMenu.Items.AddRange(new ToolStripItem[]
         {
-            _treePreviewMenuItem, _treeExtractMenuItem, new DarkToolStripSeparator(),
+            _treePreviewMenuItem, _treeHashMenuItem, _treeExtractMenuItem, new DarkToolStripSeparator(),
             _treeExpandMenuItem, _treeCollapseMenuItem, _treeExpandAllMenuItem, _treeCollapseAllMenuItem,
             new DarkToolStripSeparator(), _treeCopyPathMenuItem, _treeCopyNameMenuItem
         });

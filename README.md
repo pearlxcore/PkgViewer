@@ -24,6 +24,7 @@ The release is a single `PkgViewer.exe` with everything it needs bundled in - no
 - Container internals for packages, and Activities / Executable tabs for PS5.
 - Trophies with icons and details, and an Artwork tab for the icon and backgrounds.
 - File Browser with a folder tree and list, a search box, and a built-in preview pane (images, text and hex).
+- Calculate a single readable file's SHA-256 directly from the File Browser and copy the digest, without extracting it.
 - Extract a single file, a folder, or the whole package, with a simple "what if the file already exists" choice.
 - Save artwork, or export a metadata report.
 - Recent files, a remembered window/column layout, and an optional file-type association.

@@ -50,56 +50,63 @@ partial class AboutForm
         lblTitle.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
         lblTitle.Location = new Point(100, 18);
         lblTitle.Name = "lblTitle";
-        lblTitle.Size = new Size(300, 26);
+        lblTitle.Size = new Size(430, 26);
+        lblTitle.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         lblTitle.Text = "Pkg Viewer";
 
         lblVersion.Font = new Font("Segoe UI", 9F);
         lblVersion.Location = new Point(100, 46);
         lblVersion.Name = "lblVersion";
-        lblVersion.Size = new Size(300, 20);
+        lblVersion.Size = new Size(430, 20);
         lblVersion.Text = "Version 1.2.0";
 
         lblCopyright.Font = new Font("Segoe UI", 9F);
         lblCopyright.Location = new Point(100, 66);
         lblCopyright.Name = "lblCopyright";
-        lblCopyright.Size = new Size(300, 20);
+        lblCopyright.Size = new Size(430, 20);
         lblCopyright.Text = "Copyright (c) pearlxcore";
 
         lblCredits.Font = new Font("Segoe UI", 9F);
         lblCredits.Location = new Point(20, 104);
         lblCredits.Name = "lblCredits";
-        lblCredits.Size = new Size(380, 46);
+        lblCredits.Size = new Size(510, 56);
+        lblCredits.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         lblCredits.Text = "Credit to Robin Perris, SvenGDK, PSBrew, Renan Barreto,\r\nkerrdec97, strongt1me, Sony";
 
         lblLicense.Font = new Font("Segoe UI", 9F);
-        lblLicense.Location = new Point(20, 152);
+        lblLicense.Location = new Point(20, 164);
         lblLicense.Name = "lblLicense";
-        lblLicense.Size = new Size(380, 20);
+        lblLicense.Size = new Size(510, 30);
+        lblLicense.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         lblLicense.Text = "Licensed under the GNU General Public License v3.0";
 
         btnGitHub.Font = new Font("Segoe UI", 9F);
-        btnGitHub.Location = new Point(20, 182);
+        btnGitHub.Location = new Point(20, 218);
+        btnGitHub.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnGitHub.Name = "btnGitHub";
         btnGitHub.Size = new Size(85, 30);
         btnGitHub.Text = "GitHub";
         btnGitHub.Click += btnGitHub_Click;
 
         btnKofi.Font = new Font("Segoe UI", 9F);
-        btnKofi.Location = new Point(112, 182);
+        btnKofi.Location = new Point(112, 218);
+        btnKofi.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnKofi.Name = "btnKofi";
         btnKofi.Size = new Size(85, 30);
         btnKofi.Text = "Ko-fi";
         btnKofi.Click += btnKofi_Click;
 
         btnBug.Font = new Font("Segoe UI", 9F);
-        btnBug.Location = new Point(204, 182);
+        btnBug.Location = new Point(204, 218);
+        btnBug.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnBug.Name = "btnBug";
         btnBug.Size = new Size(95, 30);
         btnBug.Text = "Report Bug";
         btnBug.Click += btnBug_Click;
 
         btnClose.Font = new Font("Segoe UI", 9F);
-        btnClose.Location = new Point(306, 182);
+        btnClose.Location = new Point(445, 218);
+        btnClose.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(85, 30);
         btnClose.Text = "Close";
@@ -107,7 +114,8 @@ partial class AboutForm
 
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(411, 224);
+        ClientSize = new Size(550, 265);
+        MinimumSize = new Size(480, 290);
         Controls.Add(btnClose);
         Controls.Add(btnBug);
         Controls.Add(btnKofi);
@@ -118,7 +126,7 @@ partial class AboutForm
         Controls.Add(lblVersion);
         Controls.Add(lblTitle);
         Controls.Add(picAppIcon);
-        FormBorderStyle = FormBorderStyle.FixedSingle;
+        FormBorderStyle = FormBorderStyle.Sizable;
         MaximizeBox = false;
         MinimizeBox = false;
         Name = "AboutForm";

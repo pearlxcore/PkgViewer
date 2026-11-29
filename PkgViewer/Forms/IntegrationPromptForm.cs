@@ -23,17 +23,19 @@ internal sealed class IntegrationPromptForm : DarkForm
     {
         AppIcon.Apply(this);
         Text = "PkgViewer";
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        FormBorderStyle = FormBorderStyle.Sizable;
         StartPosition = FormStartPosition.CenterScreen;
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(560, 264);
+        ClientSize = new Size(700, 340);
+        MinimumSize = new Size(650, 370);
 
         _folder = RunSetup();
 
         _message.Location = new Point(16, 16);
-        _message.Size = new Size(528, 196);
+        _message.Size = new Size(668, 272);
+        _message.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         _message.Text =
             "Set .pkg files to open with PkgViewer\n\n" +
             "PkgViewer is registered for .pkg, .ffpfsc, .ffpkg and .exfat, with a copy in:\n" + _folder + "\n\n" +
@@ -43,18 +45,21 @@ internal sealed class IntegrationPromptForm : DarkForm
             "3. Pick PkgViewer and tick \"Always use this app\".";
 
         _copy.Text = "Copy folder";
-        _copy.Location = new Point(16, 216);
+        _copy.Location = new Point(16, 292);
         _copy.Size = new Size(140, 32);
+        _copy.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         _copy.Click += OnCopyClick;
 
         _close.Text = "Close";
-        _close.Location = new Point(300, 216);
+        _close.Location = new Point(440, 292);
         _close.Size = new Size(120, 32);
+        _close.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         _close.Click += (_, _) => { OpenFilePicker = false; Close(); };
 
         _openFile.Text = "Open file";
-        _openFile.Location = new Point(424, 216);
+        _openFile.Location = new Point(564, 292);
         _openFile.Size = new Size(120, 32);
+        _openFile.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         _openFile.Click += (_, _) => { OpenFilePicker = true; Close(); };
 
         AcceptButton = _close;

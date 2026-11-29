@@ -203,7 +203,7 @@ partial class PackageViewerForm
 
         _headerPanel.ShowThemeSelector = false;
         _headerPanel.Dock = DockStyle.Top;
-        _headerPanel.Height = 104;
+        _headerPanel.Height = 118;
         _headerPanel.Padding = new Padding(16, 12, 16, 12);
 
         _iconBox.Location = new Point(16, 10);
@@ -218,21 +218,21 @@ partial class PackageViewerForm
         _titleLabel.Cursor = Cursors.Hand;
         _titleLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         _titleLabel.Location = new Point(118, 12);
-        _titleLabel.Size = new Size(680, 27);
+        _titleLabel.Size = new Size(680, 34);
         _titleLabel.DoubleClick += OnTitleDoubleClick;
 
         _subtitleLabel.Text = "Reading package metadata...";
         _subtitleLabel.AutoSize = false;
         _subtitleLabel.AutoEllipsis = true;
         _subtitleLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        _subtitleLabel.Location = new Point(118, 45);
-        _subtitleLabel.Size = new Size(680, 17);
+        _subtitleLabel.Location = new Point(118, 52);
+        _subtitleLabel.Size = new Size(680, 23);
 
         _contentIdLabel.AutoSize = false;
         _contentIdLabel.AutoEllipsis = true;
         _contentIdLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        _contentIdLabel.Location = new Point(118, 66);
-        _contentIdLabel.Size = new Size(680, 17);
+        _contentIdLabel.Location = new Point(118, 80);
+        _contentIdLabel.Size = new Size(680, 23);
 
         _headerPanel.Controls.Add(_contentIdLabel);
         _headerPanel.Controls.Add(_subtitleLabel);
@@ -381,7 +381,8 @@ partial class PackageViewerForm
         _statusStrip.Font = new Font("Segoe UI", 8.25F);
         _statusStrip.Padding = new Padding(0, 4, 0, 4);
         _statusStrip.Dock = DockStyle.Bottom;
-        _statusStrip.Height = 30;
+        _statusStrip.AutoSize = true;
+        _statusStrip.SizingGrip = true;
         _statusPath.Spring = true;
         _statusPath.TextAlign = ContentAlignment.MiddleLeft;
         _statusPath.Text = string.Empty;
@@ -439,12 +440,14 @@ partial class PackageViewerForm
         _tabs.SelectedIndexChanged += OnTabsSelectedIndexChanged;
 
         // ---------------- Form ----------------
-        AutoScaleMode = AutoScaleMode.Font;
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.Dpi;
         Text = "Pkg Viewer";
-        FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = false;
+        FormBorderStyle = FormBorderStyle.Sizable;
+        MaximizeBox = true;
         MinimizeBox = true;
-        ClientSize = new Size(1100, 680);
+        ClientSize = new Size(1250, 780);
+        MinimumSize = new Size(950, 650);
         StartPosition = FormStartPosition.CenterScreen;
         AllowDrop = true;
         _tabs.AllowDrop = true;

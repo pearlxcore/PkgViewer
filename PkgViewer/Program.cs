@@ -80,6 +80,8 @@ internal static class Program
                 using var update = new UpdateAvailableForm(
                     new UpdateCheck("9.9.9", "https://example.com", "### Fixes\n\n- Smoke test note."), "1.2.0");
                 update.CreateControl();
+                CheckMessageLayout("Extract 1 file(s) into:\nC:\\Users\\test\\OneDrive - Long Organization Name\\Desktop\n\nEach file is written under its package-relative folder.");
+                CheckMessageLayout(string.Join("\n", Enumerable.Range(1, 50).Select(i => $"Long diagnostic message line {i}")));
                 Logger.Info("Smoke: OK");
                 Environment.ExitCode = 0;
             }
@@ -122,6 +124,45 @@ internal static class Program
 
         Logger.Info($"Opening '{path}'.");
         Application.Run(new PackageViewerForm(path));
+    }
+
+    private static void CheckMessageLayout(string message)
+    {
+        using var dialog = new DarkMessageBox(message, "Extract", DarkMessageBoxIcon.Warning, DarkDialogButton.YesNo);
+        dialog.Show();
+        Application.DoEvents();
+
+        void Validate()
+        {
+            var footer = dialog.Controls.Find("pnlFooter", true).Single();
+            var label = dialog.Controls.Find("lblText", true).Single();
+            var content = label.Parent!;
+            if (dialog.FormBorderStyle != FormBorderStyle.Sizable ||
+                dialog.ClientSize.Width < Math.Round(420 * dialog.DeviceDpi / 96.0) ||
+                content.Bottom > footer.Top)
+                throw new InvalidOperationException("Message content overlaps the dialog footer.");
+            var buttons = footer.Controls.Cast<Control>()
+                .SelectMany(c => c.Controls.Count == 0 ? new[] { c } : c.Controls.Cast<Control>())
+                .Where(c => c.Visible).ToArray();
+            if (!buttons.Any(c => c.Text == "Yes") || !buttons.Any(c => c.Text == "No") ||
+                !buttons.Any(c => c.Text == "Copy"))
+                throw new InvalidOperationException("The confirmation buttons are not all visible.");
+            var rectangles = buttons.Select(c => dialog.RectangleToClient(c.RectangleToScreen(c.ClientRectangle))).ToArray();
+            for (int i = 0; i < rectangles.Length; i++)
+            {
+                if (!footer.Bounds.Contains(rectangles[i]))
+                    throw new InvalidOperationException("A confirmation button is outside the footer.");
+                for (int j = i + 1; j < rectangles.Length; j++)
+                    if (rectangles[i].IntersectsWith(rectangles[j]))
+                        throw new InvalidOperationException("Confirmation buttons overlap.");
+            }
+        }
+
+        Validate();
+        dialog.Size = dialog.MinimumSize;
+        Application.DoEvents();
+        Validate();
+        dialog.Close();
     }
 
     private static string? ResolvePackagePath(string[] args)

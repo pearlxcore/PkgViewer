@@ -17,38 +17,41 @@ internal sealed class FileAssociationsForm : DarkForm
     {
         AppIcon.Apply(this);
         Text = "File associations";
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        FormBorderStyle = FormBorderStyle.Sizable;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        ClientSize = new Size(560, 250);
+        ClientSize = new Size(680, 300);
+        MinimumSize = new Size(620, 330);
 
         var info = new DarkLabel
         {
             Text = "PkgViewer registers itself as an optional handler for .pkg, .ffpfsc, .ffpkg and .exfat. "
                  + "Windows keeps the final default-app choice; use the Default apps page to pick it.",
             Location = new Point(16, 14),
-            Size = new Size(528, 46)
+            Size = new Size(648, 66),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
         };
 
-        _status.Location = new Point(16, 66);
-        _status.Size = new Size(528, 30);
+        _status.Location = new Point(16, 84);
+        _status.Size = new Size(648, 30);
+        _status.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         _status.Text = string.Empty;
 
-        var register = new DarkButton { Text = "Register PkgViewer", Location = new Point(16, 106), Size = new Size(170, 32) };
+        var register = new DarkButton { Text = "Register PkgViewer", Location = new Point(16, 124), Size = new Size(170, 32) };
         register.Click += (_, _) => Run(PackageShellIntegration.Install);
 
-        var remove = new DarkButton { Text = "Remove PkgViewer entries", Location = new Point(196, 106), Size = new Size(180, 32) };
+        var remove = new DarkButton { Text = "Remove PkgViewer entries", Location = new Point(196, 124), Size = new Size(180, 32) };
         remove.Click += (_, _) => Run(PackageShellIntegration.Uninstall);
 
-        var defaultApps = new DarkButton { Text = "Open Windows Default apps", Location = new Point(16, 148), Size = new Size(220, 32) };
+        var defaultApps = new DarkButton { Text = "Open Windows Default apps", Location = new Point(16, 166), Size = new Size(220, 32) };
         defaultApps.Click += (_, _) => Run(PackageShellIntegration.OpenDefaultAppsSettings);
 
-        var legacy = new DarkButton { Text = "Remove legacy handlers...", Location = new Point(246, 148), Size = new Size(200, 32) };
+        var legacy = new DarkButton { Text = "Remove legacy handlers...", Location = new Point(246, 166), Size = new Size(200, 32) };
         legacy.Click += (_, _) => RemoveLegacy();
 
-        var close = new DarkButton { Text = "Close", Location = new Point(452, 202), Size = new Size(92, 30) };
+        var close = new DarkButton { Text = "Close", Location = new Point(572, 252), Size = new Size(92, 30), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
         close.Click += (_, _) => Close();
         AcceptButton = close;
         CancelButton = close;

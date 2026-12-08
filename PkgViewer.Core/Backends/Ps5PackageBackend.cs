@@ -108,6 +108,7 @@ internal sealed class Ps5PackageSession : IPackageSession
     private const uint Icon0DdsId = 0x1280;
     private const uint Pic0PngId = 0x1220;
     private const uint Pic0DdsId = 0x12A0;
+    private const uint Pic1PngId = 0x1006;
     private const uint Pic1DdsId = 0x12C0;
     private const uint Pic2PngId = 0x2040;
     private const uint Pic2DdsId = 0x2060;
@@ -596,7 +597,7 @@ internal sealed class Ps5PackageSession : IPackageSession
             {
                 Icon = ReadPackageImage(package, Icon0PngId, Icon0DdsId),
                 Pic0 = ReadPackageImage(package, Pic0PngId, Pic0DdsId),
-                Pic1 = ReadPackageImage(package, null, Pic1DdsId),
+                Pic1 = ReadPackageImage(package, Pic1PngId, Pic1DdsId),
                 Pic2 = ReadPackageImage(package, Pic2PngId, Pic2DdsId)
             };
         }

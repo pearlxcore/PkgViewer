@@ -2385,12 +2385,15 @@ internal sealed partial class PackageViewerForm : DarkForm
     private void OnExtractAllClick(object? sender, EventArgs e) => _ = ExtractFullAsync();
 
     private void OnFileContextPreview(object? sender, EventArgs e) => ActivateFileListItem();
+    private void OnFileContextHash(object? sender, EventArgs e) => ShowFileHash(SelectedHashFile());
     private void OnFileContextExtract(object? sender, EventArgs e) => _ = ExtractSelectedAsync();
     private void OnFileContextOpenContaining(object? sender, EventArgs e) => OpenContainingFolder();
     private void OnFileContextCopyPath(object? sender, EventArgs e) => CopySelectedPath();
     private void OnFileContextCopyName(object? sender, EventArgs e) => CopySelectedName();
 
     private void OnTreeContextPreview(object? sender, EventArgs e) => PreviewTreeNode();
+    private void OnTreeContextHash(object? sender, EventArgs e) =>
+        ShowFileHash(_fileTree.SelectedNode?.Tag as PackageFileNode);
     private void OnTreeContextExtract(object? sender, EventArgs e) => _ = ExtractTreeSelectionAsync();
     private void OnTreeContextExpand(object? sender, EventArgs e) => _fileTree.SelectedNode?.Expand();
     private void OnTreeContextCollapse(object? sender, EventArgs e) => _fileTree.SelectedNode?.Collapse();
@@ -2409,7 +2412,23 @@ internal sealed partial class PackageViewerForm : DarkForm
         bool isFile = node?.Tag is PackageFileNode { IsDirectory: false };
         bool hasFiles = node?.Tag is PackageFileNode model && (model.IsDirectory ? node.Nodes.Count > 0 : true);
         _treePreviewMenuItem.Enabled = isFile && !_busy;
+        _treeHashMenuItem.Enabled = isFile && !_busy && _session is not null;
         _treeExtractMenuItem.Enabled = hasFiles && !_busy;
+    }
+
+    private PackageFileNode? SelectedHashFile() =>
+        _fileList.SelectedItems.Count == 1 &&
+        _fileList.SelectedItems[0].Tag is TreeNode { Tag: PackageFileNode { IsDirectory: false } file }
+            ? file : null;
+
+    private void OnFileListContextOpening(object? sender, System.ComponentModel.CancelEventArgs e) =>
+        _fileHashMenuItem.Enabled = !_busy && _session is not null && SelectedHashFile() is not null;
+
+    private void ShowFileHash(PackageFileNode? file)
+    {
+        if (_busy || _session is not { } session || file is null || file.IsDirectory) return;
+        using var dialog = new FileHashForm(file.FullPath, file.Size, () => session.OpenFile(file.FullPath));
+        dialog.ShowDialog(this);
     }
 
     private void OnGridContextMenuNeeded(object? sender, DataGridViewCellContextMenuStripNeededEventArgs e)

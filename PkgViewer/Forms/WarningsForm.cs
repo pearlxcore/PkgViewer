@@ -15,7 +15,7 @@ internal sealed class WarningsForm : DarkForm
         MinimizeBox = false;
         ShowInTaskbar = false;
         MinimumSize = new Size(520, 320);
-        ClientSize = new Size(680, 420);
+        ClientSize = new Size(800, 500);
 
         string body = warnings.Count == 0
             ? "No warnings were reported for this package."
@@ -23,7 +23,9 @@ internal sealed class WarningsForm : DarkForm
 
         var text = new DarkTextBox
         {
-            Dock = DockStyle.Fill,
+            Location = new Point(12, 12),
+            Size = new Size(ClientSize.Width - 24, ClientSize.Height - 66),
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
             Multiline = true,
             ReadOnly = true,
             ScrollBars = ScrollBars.Both,

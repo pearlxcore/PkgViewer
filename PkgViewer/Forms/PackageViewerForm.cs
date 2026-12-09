@@ -91,6 +91,17 @@ internal sealed partial class PackageViewerForm : DarkForm
 
     private bool _updatingTheme;
 
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        Rectangle area = Screen.FromControl(this).WorkingArea;
+        if (_settings.WindowWidth > 0 && _settings.WindowHeight > 0)
+            Size = new Size(Math.Clamp(_settings.WindowWidth, MinimumSize.Width, Math.Max(MinimumSize.Width, area.Width)),
+                            Math.Clamp(_settings.WindowHeight, MinimumSize.Height, Math.Max(MinimumSize.Height, area.Height)));
+        if (_settings.WindowMaximized)
+            WindowState = FormWindowState.Maximized;
+    }
+
     /// <summary>Populates the menu theme combo with every built-in theme and selects the active one.</summary>
     private void InitializeThemeSelector()
     {
